@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pomo — a tiny pomodoro timer for your menu bar</title>
+    <meta name="description" content="a free, native macOS pomodoro timer that lives in your menu bar. track your focus sessions, tag your work, grow your garden.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #FFFBF5;
+            --bg-warm: #FFF5EB;
+            --accent: #FF6B4A;
+            --accent-light: rgba(255, 107, 74, 0.12);
+            --accent-glow: rgba(255, 107, 74, 0.25);
+            --text: #2D2D2D;
+            --text-secondary: #8E8E93;
+            --card: #FFFFFF;
+            --shadow: rgba(0, 0, 0, 0.06);
+            --shadow-lg: rgba(0, 0, 0, 0.1);
+            --heatmap-0: #F0EDE8;
+            --heatmap-1: #FFD6CC;
+            --heatmap-2: #FFB09E;
+            --heatmap-3: #FF8A70;
+            --heatmap-4: #FF6B4A;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            text-transform: lowercase;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* -- Grain overlay for texture -- */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.025;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-repeat: repeat;
+            background-size: 200px;
+        }
+
+        /* -- Warm radial glow behind hero -- */
+        .hero-glow {
+            position: absolute;
+            top: -200px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            height: 800px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 107, 74, 0.08) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* -- Sections -- */
+        section {
+            position: relative;
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* ============================================
+           HERO
+           ============================================ */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding-top: 80px;
+            padding-bottom: 80px;
+        }
+
+        .hero-tomato {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 24px;
+            animation: breathe 4s ease-in-out infinite;
+            filter: drop-shadow(0 8px 24px var(--accent-glow));
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+
+        .hero h1 {
+            font-size: clamp(3.5rem, 8vw, 5.5rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text);
+            line-height: 1;
+            margin-bottom: 16px;
+        }
+
+        .hero h1 span {
+            color: var(--accent);
+        }
+
+        .hero .tagline {
+            font-size: clamp(1.1rem, 2.5vw, 1.35rem);
+            font-weight: 500;
+            color: var(--text-secondary);
+            max-width: 420px;
+            line-height: 1.5;
+            margin-bottom: 40px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn-download {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--accent);
+            color: white;
+            padding: 14px 32px;
+            border-radius: 50px;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 600;
+            text-decoration: none;
+            text-transform: lowercase;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--accent-glow);
+        }
+
+        .btn-download:active {
+            transform: translateY(0);
+        }
+
+        .btn-download svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-secondary);
+            padding: 14px 24px;
+            border-radius: 50px;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 1rem;
+            font-weight: 500;
+            text-decoration: none;
+            text-transform: lowercase;
+            border: 1.5px solid rgba(0,0,0,0.08);
+            transition: border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            border-color: rgba(0,0,0,0.15);
+            color: var(--text);
+        }
+
+        .btn-secondary svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .hero-note {
+            margin-top: 16px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            opacity: 0.7;
+        }
+
+        .hero-platform {
+            margin-top: 6px;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            opacity: 0.55;
+        }
+
+        /* ============================================
+           APP MOCKUP
+           ============================================ */
+        .mockup-section {
+            padding-top: 0;
+            padding-bottom: 100px;
+        }
+
+        .app-mockup {
+            width: 320px;
+            margin: 0 auto;
+            background: var(--bg);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow:
+                0 1px 3px var(--shadow),
+                0 8px 40px var(--shadow-lg),
+                0 0 0 1px rgba(0,0,0,0.03);
+            position: relative;
+        }
+
+        /* Menu bar strip on top of mockup */
+        .mockup-menubar {
+            position: absolute;
+            top: -32px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(30, 30, 30, 0.92);
+            backdrop-filter: blur(20px);
+            border-radius: 8px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+        }
+
+        .mockup-menubar-icon {
+            width: 14px;
+            height: 14px;
+            fill: white;
+            opacity: 0.9;
+        }
+
+        .mockup-menubar-text {
+            font-size: 11px;
+            font-weight: 600;
+            color: white;
+            opacity: 0.9;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mockup-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .mockup-header h3 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .mockup-header .tomato-sm {
+            width: 14px;
+            height: 14px;
+        }
+
+        .mockup-header-icons {
+            margin-left: auto;
+            display: flex;
+            gap: 10px;
+        }
+
+        .mockup-header-icons span {
+            width: 14px;
+            height: 14px;
+            display: block;
+            background: var(--text-secondary);
+            opacity: 0.3;
+            border-radius: 3px;
+        }
+
+        .mockup-card {
+            background: var(--card);
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 2px 12px var(--shadow);
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .mockup-tags {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+
+        .mockup-tag {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 7px;
+            transition: all 0.2s ease;
+        }
+
+        .mockup-tag.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .mockup-tag.inactive {
+            background: var(--accent-light);
+            color: var(--accent);
+        }
+
+        .mockup-timer {
+            font-size: 52px;
+            font-weight: 700;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+            margin-bottom: 6px;
+            animation: timerPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes timerPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.85; }
+        }
+
+        .mockup-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-bottom: 14px;
+        }
+
+        .mockup-progress {
+            height: 5px;
+            background: var(--accent-light);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .mockup-progress-fill {
+            height: 100%;
+            width: 38%;
+            background: var(--accent);
+            border-radius: 3px;
+            animation: progressGrow 3s ease-out forwards;
+        }
+
+        @keyframes progressGrow {
+            from { width: 0%; }
+            to { width: 38%; }
+        }
+
+        .mockup-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--accent);
+            color: white;
+            padding: 10px 24px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+
+        .mockup-stats {
+            background: var(--card);
+            border-radius: 14px;
+            padding: 14px 0;
+            box-shadow: 0 2px 12px var(--shadow);
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+        }
+
+        .mockup-stat {
+            text-align: center;
+            position: relative;
+        }
+
+        .mockup-stat:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1px;
+            height: 26px;
+            background: rgba(0,0,0,0.06);
+        }
+
+        .mockup-stat-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .mockup-stat-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* ============================================
+           FEATURES
+           ============================================ */
+        .features-section {
+            padding-top: 40px;
+            padding-bottom: 100px;
+        }
+
+        .features-section h2 {
+            text-align: center;
+            font-size: clamp(1.8rem, 4vw, 2.4rem);
+            font-weight: 700;
+            margin-bottom: 48px;
+            color: var(--text);
+        }
+
+        .features-section h2 span {
+            color: var(--accent);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .feature-card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 28px 24px;
+            box-shadow: 0 1px 3px var(--shadow), 0 4px 20px var(--shadow);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 2px 6px var(--shadow), 0 12px 32px var(--shadow-lg);
+        }
+
+        .feature-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent-light);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+
+        .feature-icon svg {
+            width: 20px;
+            height: 20px;
+            color: var(--accent);
+        }
+
+        .feature-card h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text);
+        }
+
+        .feature-card p {
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* ============================================
+           HEATMAP
+           ============================================ */
+        .heatmap-section {
+            padding-bottom: 100px;
+        }
+
+        .heatmap-section h2 {
+            text-align: center;
+            font-size: clamp(1.8rem, 4vw, 2.4rem);
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+
+        .heatmap-section .subtitle {
+            text-align: center;
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            max-width: 460px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.5;
+        }
+
+        .heatmap-card {
+            background: var(--card);
+            border-radius: 18px;
+            padding: 28px 24px 22px;
+            box-shadow: 0 1px 3px var(--shadow), 0 8px 32px var(--shadow);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .heatmap-card h3 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 16px;
+            align-self: flex-start;
+        }
+
+        .heatmap-grid {
+            display: grid;
+            grid-template-rows: repeat(7, 1fr);
+            grid-auto-flow: column;
+            gap: 3px;
+        }
+
+        .heatmap-cell {
+            width: 10px;
+            height: 10px;
+            border-radius: 2.5px;
+            transition: transform 0.15s ease;
+        }
+
+        .heatmap-cell:hover {
+            transform: scale(1.5);
+        }
+
+        .heatmap-legend {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 14px;
+            align-self: flex-end;
+        }
+
+        .heatmap-legend span {
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .heatmap-legend-cell {
+            width: 10px;
+            height: 10px;
+            border-radius: 2.5px;
+        }
+
+        /* ============================================
+           CTA
+           ============================================ */
+        .cta-section {
+            padding-top: 20px;
+            padding-bottom: 120px;
+            text-align: center;
+        }
+
+        .cta-card {
+            background: linear-gradient(135deg, var(--bg-warm) 0%, var(--bg) 100%);
+            border: 1.5px solid rgba(255, 107, 74, 0.15);
+            border-radius: 24px;
+            padding: 56px 40px;
+        }
+
+        .cta-card h2 {
+            font-size: clamp(1.6rem, 4vw, 2.2rem);
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+
+        .cta-card p {
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+            line-height: 1.5;
+        }
+
+        .cta-card .btn-download {
+            font-size: 1.1rem;
+            padding: 16px 36px;
+        }
+
+        .cta-card .install-note {
+            margin-top: 14px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            opacity: 0.7;
+        }
+
+        /* ============================================
+           FOOTER
+           ============================================ */
+        footer {
+            text-align: center;
+            padding: 32px 24px 48px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+
+        footer a:hover {
+            opacity: 0.7;
+        }
+
+        footer .footer-links {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        /* ============================================
+           ANIMATIONS
+           ============================================ */
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .stagger-1 { transition-delay: 0.05s; }
+        .stagger-2 { transition-delay: 0.1s; }
+        .stagger-3 { transition-delay: 0.15s; }
+        .stagger-4 { transition-delay: 0.2s; }
+        .stagger-5 { transition-delay: 0.25s; }
+        .stagger-6 { transition-delay: 0.3s; }
+
+        /* ============================================
+           RESPONSIVE
+           ============================================ */
+        @media (max-width: 600px) {
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .app-mockup {
+                width: 290px;
+                padding: 16px;
+            }
+
+            .mockup-timer {
+                font-size: 42px;
+            }
+
+            .cta-card {
+                padding: 40px 24px;
+            }
+
+            .heatmap-cell {
+                width: 8px;
+                height: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== HERO ===== -->
+    <section class="hero">
+        <div class="hero-glow"></div>
+
+        <svg class="hero-tomato reveal stagger-1" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="40" cy="46" rx="30" ry="27" fill="#FF6B4A"/>
+            <ellipse cx="40" cy="46" rx="30" ry="27" fill="url(#tomato-grad)"/>
+            <path d="M40 19C40 19 41 28 41 32" stroke="#5A8C3C" stroke-width="3" stroke-linecap="round"/>
+            <path d="M40 22C36 18 28 17 26 20C24 23 30 24 36 23" fill="#6BAF4B"/>
+            <path d="M40 22C44 18 52 17 54 20C56 23 50 24 44 23" fill="#5A9E3E"/>
+            <ellipse cx="30" cy="40" rx="6" ry="8" fill="white" opacity="0.1"/>
+            <defs>
+                <radialGradient id="tomato-grad" cx="0.35" cy="0.3" r="0.7">
+                    <stop offset="0%" stop-color="#FF8A6A" stop-opacity="0.4"/>
+                    <stop offset="100%" stop-color="#FF6B4A" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+        </svg>
+
+        <h1 class="reveal stagger-2">p<span>o</span>mo</h1>
+        <p class="tagline reveal stagger-3">a tiny pomodoro timer that lives in your mac's menu bar. focus more, track everything, stay cozy.</p>
+
+        <div class="hero-buttons reveal stagger-4">
+            <a href="https://github.com/gofordylan/Pomo-native/releases/latest/download/Pomo.dmg" class="btn-download">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                download for mac
+            </a>
+            <a href="https://github.com/gofordylan/Pomo-native" class="btn-secondary" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+                </svg>
+                source
+            </a>
+        </div>
+
+        <p class="hero-note reveal stagger-5">free and open source. right-click, open on first launch.</p>
+        <p class="hero-platform reveal stagger-5">macos 13+ / apple silicon + intel</p>
+    </section>
+
+    <!-- ===== APP MOCKUP ===== -->
+    <section class="mockup-section">
+        <div class="app-mockup reveal">
+            <div class="mockup-menubar">
+                <svg class="mockup-menubar-icon" viewBox="0 0 18 18">
+                    <ellipse cx="9" cy="6.5" rx="7" ry="6" fill="white"/>
+                    <line x1="9" y1="1" x2="10" y2="0" stroke="white" stroke-width="1.5" stroke-linecap="round" transform="translate(0, 12) scale(1, -1) translate(0, -12)"/>
+                </svg>
+                <span class="mockup-menubar-text">15:23</span>
+            </div>
+
+            <div class="mockup-header">
+                <h3>pomo</h3>
+                <svg class="tomato-sm" viewBox="0 0 18 18" fill="var(--accent)">
+                    <ellipse cx="9" cy="7" rx="7" ry="6"/>
+                    <path d="M9 1C9 1 9.3 3 9.3 4.2" stroke="#5A8C3C" stroke-width="1.3" stroke-linecap="round"/>
+                    <path d="M9 2.2C7.8 1 5.5 0.8 5 1.6C4.5 2.4 6 2.7 7.8 2.3" fill="#6BAF4B"/>
+                </svg>
+                <div class="mockup-header-icons">
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+
+            <div class="mockup-card">
+                <div class="mockup-tags">
+                    <span class="mockup-tag inactive">reading</span>
+                    <span class="mockup-tag inactive">writing</span>
+                    <span class="mockup-tag active">coding</span>
+                </div>
+                <div class="mockup-timer">15:23</div>
+                <div class="mockup-label">1 pomo this session</div>
+                <div class="mockup-progress">
+                    <div class="mockup-progress-fill"></div>
+                </div>
+                <div class="mockup-btn">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+                    pause
+                </div>
+            </div>
+
+            <div class="mockup-stats">
+                <div class="mockup-stat">
+                    <div class="mockup-stat-value">4</div>
+                    <div class="mockup-stat-label">today</div>
+                </div>
+                <div class="mockup-stat">
+                    <div class="mockup-stat-value">18</div>
+                    <div class="mockup-stat-label">week</div>
+                </div>
+                <div class="mockup-stat">
+                    <div class="mockup-stat-value">7</div>
+                    <div class="mockup-stat-label">streak</div>
+                </div>
+                <div class="mockup-stat">
+                    <div class="mockup-stat-value">142</div>
+                    <div class="mockup-stat-label">total</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== FEATURES ===== -->
+    <section class="features-section">
+        <h2 class="reveal">everything you need,<br><span>nothing you don't</span></h2>
+        <div class="features-grid">
+            <div class="feature-card reveal stagger-1">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                </div>
+                <h3>25 minutes of focus</h3>
+                <p>one pomodoro, perfectly timed. start, focus, done. no configuration needed.</p>
+            </div>
+            <div class="feature-card reveal stagger-2">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
+                    </svg>
+                </div>
+                <h3>tag your work</h3>
+                <p>reading, writing, or coding. label each session so you know where your hours went.</p>
+            </div>
+            <div class="feature-card reveal stagger-3">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+                    </svg>
+                </div>
+                <h3>focus garden</h3>
+                <p>a heatmap of your consistency. every session plants a seed. watch your garden grow over months.</p>
+            </div>
+            <div class="feature-card reveal stagger-4">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                    </svg>
+                </div>
+                <h3>cheerful sounds</h3>
+                <p>gentle, synthesized bell tones for start, pause, and completion. no harsh alarms.</p>
+            </div>
+            <div class="feature-card reveal stagger-5">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+                    </svg>
+                </div>
+                <h3>lives in the menu bar</h3>
+                <p>no dock icon, no main window. just a small tomato in your menu bar, always one click away.</p>
+            </div>
+            <div class="feature-card reveal stagger-6">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                </div>
+                <h3>free and open source</h3>
+                <p>no accounts, no subscriptions, no tracking. just a pomodoro timer, built with care.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== HEATMAP ===== -->
+    <section class="heatmap-section">
+        <h2 class="reveal">grow your <span style="color: var(--accent)">focus garden</span></h2>
+        <p class="subtitle reveal">every session you complete adds color to your garden. look back on weeks and months of focused work.</p>
+
+        <div class="heatmap-card reveal">
+            <h3>focus garden</h3>
+            <div class="heatmap-grid" id="heatmap"></div>
+            <div class="heatmap-legend">
+                <span>less</span>
+                <div class="heatmap-legend-cell" style="background: var(--heatmap-0)"></div>
+                <div class="heatmap-legend-cell" style="background: var(--heatmap-1)"></div>
+                <div class="heatmap-legend-cell" style="background: var(--heatmap-2)"></div>
+                <div class="heatmap-legend-cell" style="background: var(--heatmap-3)"></div>
+                <div class="heatmap-legend-cell" style="background: var(--heatmap-4)"></div>
+                <span>more</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== CTA ===== -->
+    <section class="cta-section">
+        <div class="cta-card reveal">
+            <h2>ready to focus?</h2>
+            <p>download pomo and start your first session. it takes about three seconds.</p>
+            <a href="https://github.com/gofordylan/Pomo-native/releases/latest/download/Pomo.dmg" class="btn-download">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                download for mac
+            </a>
+            <p class="install-note">right-click, open on first launch. macos 13+ required.</p>
+        </div>
+    </section>
+
+    <!-- ===== FOOTER ===== -->
+    <footer>
+        <div class="footer-links">
+            <a href="https://github.com/gofordylan/Pomo-native" target="_blank" rel="noopener">github</a>
+            <a href="https://github.com/gofordylan/Pomo-native/releases" target="_blank" rel="noopener">releases</a>
+        </div>
+        <p>made with focus by <a href="https://dylanbrodeur.org" target="_blank" rel="noopener">dylan brodeur</a></p>
+    </footer>
+
+    <script>
+        // -- Scroll reveal --
+        const reveals = document.querySelectorAll('.reveal');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.15 });
+
+        reveals.forEach(el => observer.observe(el));
+
+        // Auto-reveal hero elements (above fold)
+        document.querySelectorAll('.hero .reveal').forEach(el => {
+            setTimeout(() => el.classList.add('visible'), 100);
+        });
+
+        // -- Generate heatmap --
+        const grid = document.getElementById('heatmap');
+        const weeks = 20;
+        const colors = [
+            'var(--heatmap-0)',
+            'var(--heatmap-1)',
+            'var(--heatmap-2)',
+            'var(--heatmap-3)',
+            'var(--heatmap-4)',
+        ];
+
+        // Seed a reproducible but realistic-looking pattern
+        function seededRandom(seed) {
+            let x = Math.sin(seed) * 10000;
+            return x - Math.floor(x);
+        }
+
+        const totalCells = weeks * 7;
+        for (let i = 0; i < totalCells; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'heatmap-cell';
+
+            // Future cells (last ~15 cells)
+            if (i > totalCells - 15) {
+                cell.style.background = 'transparent';
+            } else {
+                const r = seededRandom(i * 7 + 42);
+                let level;
+                // Weight toward lower levels, with occasional bursts
+                if (r < 0.35) level = 0;
+                else if (r < 0.55) level = 1;
+                else if (r < 0.75) level = 2;
+                else if (r < 0.9) level = 3;
+                else level = 4;
+
+                // Weekends are lighter
+                const dayOfWeek = i % 7;
+                if ((dayOfWeek === 0 || dayOfWeek === 6) && level > 1) {
+                    level = Math.max(0, level - 1);
+                }
+
+                cell.style.background = colors[level];
+
+                // Staggered animation on scroll
+                cell.style.opacity = '0';
+                cell.style.transition = `opacity 0.3s ease ${i * 3}ms`;
+            }
+            grid.appendChild(cell);
+        }
+
+        // Animate heatmap cells when card is visible
+        const heatmapCard = document.querySelector('.heatmap-card');
+        const heatmapObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    document.querySelectorAll('.heatmap-cell').forEach(cell => {
+                        cell.style.opacity = '1';
+                    });
+                    heatmapObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.3 });
+
+        heatmapObserver.observe(heatmapCard);
+    </script>
+</body>
+</html>
