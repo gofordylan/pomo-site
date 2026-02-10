@@ -35,6 +35,7 @@
 
         html {
             scroll-behavior: smooth;
+            overflow-x: hidden;
         }
 
         body {
@@ -190,6 +191,23 @@
         .btn-secondary:hover {
             border-color: rgba(0,0,0,0.15);
             color: var(--text);
+        }
+
+        /* Touch-friendly active states */
+        @media (hover: none) {
+            .btn-download:active {
+                transform: scale(0.97);
+                box-shadow: 0 2px 12px var(--accent-glow);
+            }
+
+            .btn-secondary:active {
+                transform: scale(0.97);
+                border-color: rgba(0,0,0,0.15);
+            }
+
+            .feature-card:active {
+                transform: scale(0.98);
+            }
         }
 
         .btn-secondary svg {
@@ -456,9 +474,11 @@
             transition: transform 0.25s ease, box-shadow 0.25s ease;
         }
 
-        .feature-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 2px 6px var(--shadow), 0 12px 32px var(--shadow-lg);
+        @media (hover: hover) {
+            .feature-card:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 2px 6px var(--shadow), 0 12px 32px var(--shadow-lg);
+            }
         }
 
         .feature-icon {
@@ -551,8 +571,10 @@
             transition: transform 0.15s ease;
         }
 
-        .heatmap-cell:hover {
-            transform: scale(1.5);
+        @media (hover: hover) {
+            .heatmap-cell:hover {
+                transform: scale(1.5);
+            }
         }
 
         .heatmap-legend {
@@ -670,13 +692,110 @@
         /* ============================================
            RESPONSIVE
            ============================================ */
+
+        /* --- Tablet / Small desktop (768px) --- */
+        @media (max-width: 768px) {
+            section {
+                padding: 0 20px;
+            }
+
+            .hero {
+                padding-top: 60px;
+                padding-bottom: 60px;
+            }
+
+            .mockup-section {
+                padding-bottom: 72px;
+            }
+
+            .features-section {
+                padding-bottom: 72px;
+            }
+
+            .features-section h2 {
+                margin-bottom: 36px;
+            }
+
+            .heatmap-section {
+                padding-bottom: 72px;
+            }
+
+            .cta-section {
+                padding-bottom: 80px;
+            }
+        }
+
+        /* --- Mobile (600px) --- */
         @media (max-width: 600px) {
-            .features-grid {
-                grid-template-columns: 1fr;
+            section {
+                padding: 0 18px;
+            }
+
+            /* Hero adjustments */
+            .hero {
+                min-height: calc(100vh - 40px);
+                min-height: calc(100dvh - 40px);
+                padding-top: 48px;
+                padding-bottom: 48px;
+            }
+
+            .hero-glow {
+                width: 500px;
+                height: 500px;
+                top: -120px;
+            }
+
+            .hero-tomato {
+                width: 64px;
+                height: 64px;
+                margin-bottom: 20px;
+            }
+
+            .hero h1 {
+                margin-bottom: 12px;
+            }
+
+            .hero .tagline {
+                font-size: 1.05rem;
+                margin-bottom: 32px;
+                max-width: 340px;
+            }
+
+            /* Touch-friendly buttons — 48px min height */
+            .hero-buttons {
+                flex-direction: column;
+                gap: 10px;
+                width: 100%;
+                max-width: 300px;
+            }
+
+            .btn-download {
+                width: 100%;
+                justify-content: center;
+                padding: 15px 28px;
+                font-size: 1rem;
+                min-height: 48px;
+            }
+
+            .btn-secondary {
+                width: 100%;
+                justify-content: center;
+                padding: 13px 24px;
+                min-height: 48px;
+            }
+
+            .hero-note {
+                margin-top: 20px;
+                font-size: 0.78rem;
+            }
+
+            /* Mockup */
+            .mockup-section {
+                padding-bottom: 56px;
             }
 
             .app-mockup {
-                width: 290px;
+                width: min(290px, calc(100vw - 56px));
                 padding: 16px;
             }
 
@@ -684,13 +803,184 @@
                 font-size: 42px;
             }
 
-            .cta-card {
-                padding: 40px 24px;
+            .mockup-stats {
+                grid-template-columns: 1fr 1fr;
+                gap: 0;
+                padding: 12px 0;
+            }
+
+            .mockup-stat {
+                padding: 8px 0;
+            }
+
+            /* Remove right-side dividers and add bottom ones for 2-col layout */
+            .mockup-stat:not(:last-child)::after {
+                display: none;
+            }
+
+            .mockup-stat:nth-child(1),
+            .mockup-stat:nth-child(2) {
+                border-bottom: 1px solid rgba(0,0,0,0.05);
+            }
+
+            .mockup-stat:nth-child(odd) {
+                border-right: 1px solid rgba(0,0,0,0.05);
+            }
+
+            /* Features */
+            .features-section {
+                padding-top: 24px;
+                padding-bottom: 56px;
+            }
+
+            .features-section h2 {
+                margin-bottom: 28px;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .feature-card {
+                padding: 22px 20px;
+            }
+
+            .feature-icon {
+                width: 36px;
+                height: 36px;
+                border-radius: 9px;
+                margin-bottom: 12px;
+            }
+
+            .feature-icon svg {
+                width: 18px;
+                height: 18px;
+            }
+
+            /* Heatmap */
+            .heatmap-section {
+                padding-bottom: 56px;
+            }
+
+            .heatmap-section .subtitle {
+                margin-bottom: 28px;
+                font-size: 0.98rem;
+            }
+
+            .heatmap-card {
+                padding: 22px 16px 18px;
+                border-radius: 14px;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .heatmap-grid {
+                gap: 2.5px;
             }
 
             .heatmap-cell {
                 width: 8px;
                 height: 8px;
+                border-radius: 2px;
+            }
+
+            .heatmap-legend-cell {
+                width: 8px;
+                height: 8px;
+            }
+
+            /* CTA */
+            .cta-section {
+                padding-bottom: 72px;
+            }
+
+            .cta-card {
+                padding: 40px 22px;
+                border-radius: 20px;
+            }
+
+            .cta-card p {
+                font-size: 0.98rem;
+                margin-bottom: 24px;
+            }
+
+            .cta-card .btn-download {
+                font-size: 1rem;
+                padding: 15px 28px;
+            }
+
+            /* Footer */
+            footer {
+                padding: 28px 18px 40px;
+            }
+        }
+
+        /* --- Small mobile (420px) --- */
+        @media (max-width: 420px) {
+            section {
+                padding: 0 14px;
+            }
+
+            .hero .tagline {
+                font-size: 0.98rem;
+                max-width: 300px;
+            }
+
+            .hero-buttons {
+                max-width: 260px;
+            }
+
+            .app-mockup {
+                width: min(270px, calc(100vw - 40px));
+                padding: 14px;
+            }
+
+            .mockup-timer {
+                font-size: 38px;
+            }
+
+            .mockup-tag {
+                font-size: 10px;
+                padding: 3px 8px;
+            }
+
+            .mockup-stat-value {
+                font-size: 16px;
+            }
+
+            .feature-card {
+                padding: 20px 16px;
+            }
+
+            .feature-card h3 {
+                font-size: 0.95rem;
+            }
+
+            .feature-card p {
+                font-size: 0.84rem;
+            }
+
+            .heatmap-cell {
+                width: 7px;
+                height: 7px;
+            }
+
+            .heatmap-legend-cell {
+                width: 7px;
+                height: 7px;
+            }
+
+            .cta-card {
+                padding: 32px 18px;
+            }
+
+            .cta-card h2 {
+                font-size: 1.4rem;
+            }
+
+            footer {
+                padding: 24px 14px 36px;
             }
         }
     </style>
@@ -912,13 +1202,14 @@
     <script>
         // -- Scroll reveal --
         const reveals = document.querySelectorAll('.reveal');
+        const isMobile = window.innerWidth <= 600;
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     entry.target.classList.add('visible');
                 }
             });
-        }, { threshold: 0.15 });
+        }, { threshold: isMobile ? 0.05 : 0.15 });
 
         reveals.forEach(el => observer.observe(el));
 
@@ -929,7 +1220,8 @@
 
         // -- Generate heatmap --
         const grid = document.getElementById('heatmap');
-        const weeks = 20;
+        // Fewer columns on small screens to prevent overflow
+        const weeks = window.innerWidth <= 420 ? 12 : window.innerWidth <= 600 ? 15 : 20;
         const colors = [
             'var(--heatmap-0)',
             'var(--heatmap-1)',
@@ -988,7 +1280,7 @@
                     heatmapObserver.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.3 });
+        }, { threshold: isMobile ? 0.1 : 0.3 });
 
         heatmapObserver.observe(heatmapCard);
     </script>
