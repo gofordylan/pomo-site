@@ -641,6 +641,125 @@
         }
 
         /* ============================================
+           INSTALL GUIDE
+           ============================================ */
+        .install-section {
+            padding-bottom: 100px;
+        }
+
+        .install-section h2 {
+            text-align: center;
+            font-size: clamp(1.8rem, 4vw, 2.4rem);
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+
+        .install-section .subtitle {
+            text-align: center;
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 36px;
+            max-width: 480px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.5;
+        }
+
+        .install-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        .install-step {
+            background: var(--card);
+            border-radius: 14px;
+            padding: 20px 22px;
+            box-shadow: 0 1px 3px var(--shadow), 0 4px 20px var(--shadow);
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .install-step-number {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            background: var(--accent);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.82rem;
+            font-weight: 700;
+            margin-top: 1px;
+        }
+
+        .install-step-content h3 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        .install-step-content p {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .install-step-content code {
+            font-family: 'SF Mono', 'Menlo', monospace;
+            font-size: 0.8rem;
+            background: var(--accent-light);
+            color: var(--accent);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .install-why {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            opacity: 0.7;
+            max-width: 420px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 600px) {
+            .install-section {
+                padding-bottom: 56px;
+            }
+
+            .install-section .subtitle {
+                font-size: 0.98rem;
+                margin-bottom: 28px;
+            }
+
+            .install-step {
+                padding: 16px 18px;
+                gap: 14px;
+            }
+
+            .install-step-number {
+                width: 26px;
+                height: 26px;
+                font-size: 0.78rem;
+            }
+        }
+
+        /* ============================================
            FOOTER
            ============================================ */
         footer {
@@ -1026,7 +1145,7 @@
             </a>
         </div>
 
-        <p class="hero-note reveal stagger-5">free and open source. right-click, open on first launch.</p>
+        <p class="hero-note reveal stagger-5">free and open source. <a href="#install" style="color: var(--accent); text-decoration: none; font-weight: 600;">first-time install guide ↓</a></p>
         <p class="hero-platform reveal stagger-5">macos 13+ / apple silicon + intel</p>
     </section>
 
@@ -1171,6 +1290,45 @@
                 <span>more</span>
             </div>
         </div>
+    </section>
+
+    <!-- ===== INSTALL GUIDE ===== -->
+    <section class="install-section" id="install">
+        <h2 class="reveal">opening <span style="color: var(--accent)">pomo</span></h2>
+        <p class="subtitle reveal">since pomo is free and independent, macos needs a quick nudge the first time you open it.</p>
+
+        <div class="install-steps">
+            <div class="install-step reveal stagger-1">
+                <div class="install-step-number">1</div>
+                <div class="install-step-content">
+                    <h3>download the dmg</h3>
+                    <p>click the download button above, then open the <code>.dmg</code> file.</p>
+                </div>
+            </div>
+            <div class="install-step reveal stagger-2">
+                <div class="install-step-number">2</div>
+                <div class="install-step-content">
+                    <h3>drag to applications</h3>
+                    <p>drag the pomo app into your applications folder.</p>
+                </div>
+            </div>
+            <div class="install-step reveal stagger-3">
+                <div class="install-step-number">3</div>
+                <div class="install-step-content">
+                    <h3>right-click to open</h3>
+                    <p>the first time, <strong>right-click</strong> (or control-click) the app and choose <strong>open</strong>. you'll see a warning — click <strong>open</strong> again to confirm.</p>
+                </div>
+            </div>
+            <div class="install-step reveal stagger-4">
+                <div class="install-step-number">4</div>
+                <div class="install-step-content">
+                    <h3>you're all set</h3>
+                    <p>pomo appears in your menu bar. after the first launch, it opens normally with a double-click.</p>
+                </div>
+            </div>
+        </div>
+
+        <p class="install-why reveal">macos shows this warning for apps downloaded outside the app store. pomo is open source — you can <a href="https://github.com/gofordylan/Pomo-native" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: none; font-weight: 600;">inspect the code</a> yourself.</p>
     </section>
 
     <!-- ===== CTA ===== -->
